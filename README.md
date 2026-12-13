@@ -178,20 +178,18 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 
 **已知限制**
 
-- **AirDrop 只有「iPhone/其他设备 → 本机」方向可靠；本机 → iPhone 会卡在「等待中」然后超时**。
-  这是 DW1560 蓝牙侧（BCM20702A0）的已知限制，**与 SimpleBCM / WiFi 驱动无关**：
-  官方在 [issue #12](https://github.com/laobamac/SimpleBCM/issues/12)（同为 DW1560 + Sequoia，
-  症状一字不差）、[#18](https://github.com/laobamac/SimpleBCM/issues/18)、
-  [#20](https://github.com/laobamac/SimpleBCM/issues/20) 中明确回复「问题在蓝牙侧，
-  不是 SimpleBCM」。原因是作为 AirDrop 发起方时，Mac 需通过 BLE 广播 + AWDL 发起连接，
-  BCM20702A0 的单 BLE 广播实例承载不下 AirDrop beacon，导致 `sharingd` Bonjour 超时、
-  `SFAirDropSend Failure Code=7`。可尝试的方向（均需重启验证、不保证成功）：
-  1. 在 `USBPorts.kext` 中把蓝牙 USB 端口类型在 `Built-In(255) / USB2 / USB3` 间切换
-     （官方对 DW1560 的首要建议）；
-  2. 向 `com.apple.MobileBluetooth.debug` 写入 `LE/SupportsMultipleAdvertising = false`
-     （issue #20 Reported 可让广播发出，但数据仍可能丢）；
-  3. 追求双向稳定只能用 Apple 原装卡（BCM94360CD + 转接卡 / Fenvi T919）。
-  升级到 1.2.1 **不能**解决这个问题。
+- **AirDrop 双向已实测正常**（2026-12-13，见下方验证记录）。此前在 macOS 15.8.2 上曾出现
+  「iPhone → 本机正常、本机 → iPhone 搜得到但卡在等待中」，GitHub
+  [issue #12](https://github.com/laobamac/SimpleBCM/issues/12) /
+  [#18](https://github.com/laobamac/SimpleBCM/issues/18) /
+  [#20](https://github.com/laobamac/SimpleBCM/issues/20) 有同款 DW1560 报告，
+  当时一度判断为 BCM20702A0 蓝牙侧硬件限制。**该判断已被本机实测推翻**：
+  升级到 15.8.3 + SimpleBCM 1.2.1 后，系统更新冲掉了残留的 OCLP 用户态
+  `IO80211/WiFiPeerToPeer.framework` 与 `wifip2pd` 补丁，原生 Skywalk / AWDL 栈恢复干净，
+  双向隔空投送随即正常。若以后再遇到单向卡住，应优先检查系统卷是否被 root patch 污染
+  （`diskutil apfs list | grep "Snapshot Sealed"`、上述 framework 是否存在），
+  而不是归咎于网卡硬件。issue 中提到的 `USBPorts.kext` 端口类型切换 /
+  `SupportsMultipleAdvertising` 调整只作为排查无果后的最后手段。
 - v1.2.0 的「互联网共享 / WiFi 热点」黑屏重启 bug 已在 v1.2.1 正式版修复。
 - 不要使用 alpha 版；日常一律选 RELEASE 包。
 - 可选启动参数：`sbcmdelay=<毫秒>` 延迟加载内嵌驱动、`-simplebcmoff` 整体禁用；
@@ -215,7 +213,7 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 > AirDrop / Handoff / 随航，这些仍需人工实测；如确有功能异常，再考虑走上面的
 > 可选进阶恢复封印后重测。
 
-#### 升级到 1.2.1 + AirDrop 单向诊断（2026-12-13）
+#### 升级到 1.2.1 + AirDrop 双向恢复（2026-12-13）
 
 - 本机实际加载版本原为 `cn.laobamac.SimpleBCM (1.2.0)`，GitHub 最新**正式版**是
   `v1.2.1`（2026-11-22 发布，RELEASE 包 sha256 `3fbe9243…`，非 prerelease）。
@@ -225,14 +223,30 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 - 系统已由 15.8.2 升到 **15.8.3 (24H241)**，用户态 `IO80211/WiFiPeerToPeer.framework`
   补丁已被系统更新冲掉，系统卷现为 `Snapshot Sealed: Yes`；`csr=0xA03`、AMFIPass
   启用保持不变，方案无需改动。
-- AirDrop 症状：iPhone → 本机正常，本机 → iPhone 搜得到、点击后「等待中」超时。
-  经查 [issue #12](https://github.com/laobamac/SimpleBCM/issues/12) 等为同款 DW1560
-  + Sequoia 的已知问题，**根因在蓝牙侧（BCM20702A0 BLE 广播实例不足），非 WiFi/驱动 bug，
-  升级 1.2.1 不会修复**。可尝试项见「已知限制」；若务求双向稳定，需换 Apple 原装网卡。
+- 升级前 AirDrop 症状：iPhone → 本机正常，本机 → iPhone 搜得到、点击后「等待中」超时。
+  当时参考 [issue #12](https://github.com/laobamac/SimpleBCM/issues/12) 等同款 DW1560
+  报告，判断为蓝牙侧（BCM20702A0 BLE 广播实例不足）的硬件限制，认为升级 1.2.1 无效。
+
+**2026-12-13 18:05 重启实测：双向 AirDrop 均正常**（本机 → iPhone 亦成功发送）。
+升级 1.2.1 + 系统更新到 15.8.3 后，残留的 OCLP 用户态
+`IO80211.framework` / `WiFiPeerToPeer.framework` 已不存在，`wifip2pd` 为系统原版
+（mtime 2026-11-05）；系统卷 `Snapshot Sealed: Yes`。
+
+| 检查 | 结果 |
+| --- | --- |
+| 运行时 kext | `cn.laobamac.SimpleBCM (1.2.1)` + 原生 `IO80211Family (1200.13.1)` + `IOSkywalkFamily (1.0)`；AMFIPass 1.4.1 仍在 |
+| AirDrop | 双向实测通过（含本机 → iPhone 发送）；`AirDrop: Supported`、`Auto Unlock: Supported` |
+| AWDL | `awdl0` UP / RUNNING / `status: active` |
+| 日志 | 本次启动无 AirDrop / AWDL / wifip2pd 相关错误，无 `stall[...] 'PXSX'` |
+| 系统卷 | `Snapshot Sealed: Yes`、`csr=0xA03`、`authenticated-root disabled`（预期，未收紧 SIP） |
+
+结论：本机的单向故障是**残留用户态 root patch 与原生 Skywalk 栈混用**导致的，
+随系统更新清理补丁 + 升级 1.2.1 一并消失，**不需要换网卡、不需要 revert / 收紧 SIP**。
+之前「蓝牙硬件限制、只能换 Apple 原装卡」的结论作废。
 
 **当前状态**：仓库 `EFI/OC/config.plist` 与 ESP 逐字节一致（md5 `8835f68f…`，
 `csr=0xA03`、`AMFIPass` 启用、SimpleBCM 1.2.1）。没有「临时版 / 正式版」两套，
-也没有待执行的收尾步骤（重启后运行时版本更新为 1.2.1）。
+也没有待执行的收尾步骤。
 
 **回退**：`Tools/Rollback-SimpleBCM-EFI.sh /Volumes/EFI/EFI-Backup-20261122-220244`
 （旧 OCLP-Mod 配置）。若进不了 macOS，在恢复模式挂载 ESP，把备份里的
