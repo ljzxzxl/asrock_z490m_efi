@@ -276,7 +276,9 @@ Lilu 插件，让两者都能在控制中心 / 系统设置 / 键盘快捷键里
   DisplayAudio → 其它插件）。`boot-args` 追加 **`-dhnoaudio`** —— 关闭 DisplayHelper 的
   音量注入，避免与已验证正常的 DisplayAudio 重复挂钩，音量仍由 DisplayAudio 负责。
 - `boot-args` 里的 `-sbcmawdlcc -sbcmdma` 是 SimpleBCM 的 Tahoe/Darwin 25 通用开关
-  （AWDL 信道共存 / DMA 优化）；早期曾用的 `-dbcompat -dacompat -dbnoedm` 已全部移除。
+  （AWDL 信道共存 / DMA 优化，Sequoia 下被忽略）；`-dacompat` 保留用于向下兼容
+  macOS 15 Sequoia——DisplayAudio 在该系统必须靠它匹配 profile，在 Tahoe 下被忽略、无影响。
+  早期试过且无效的 `-dbcompat -dbnoedm` 已移除。
 - 两个 RELEASE zip 的 sha256 均与上游公布值一致；DisplayHelper 的来源、摘要与取舍记录
   见 `EFI/OC/Kexts/DisplayHelper.kext/NOTICE.txt`。许可见各 kext 包内 LICENSE。
 
