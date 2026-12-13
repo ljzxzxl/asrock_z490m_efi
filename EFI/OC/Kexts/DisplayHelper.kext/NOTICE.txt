@@ -35,7 +35,10 @@ Configuration in this EFI
 - No other boot-args needed for daily use. Troubleshooting switches:
   -dhoff / -dhnobrightness / -dhnoaudio / -dhtrace / -dhbeta.
 
-Verification after boot (to be updated once confirmed on this machine):
-  kmutil showloaded | grep displayhelper
+Verified working on this machine (2026-12-13, macOS Tahoe 26.7.3 / RX 580 / DP 4K):
+  kmutil showloaded -> org.displayhelper.driver (0.4.4) loaded
   ioreg -lw0 -r -c AppleDisplay | grep DisplayHelperBrightnessRange
-  Control Center / System Settings should show a working brightness slider.
+    -> {"min"=0,"max"=100,"value"=55,"DisplayHelperBrightness"=Yes}
+  DisplayServicesCanChangeBrightness() -> true (false with DisplayBrightness)
+  Control Center brightness slider works and actually dims the display.
+  DisplayAudio 0.0.10 continues to handle DP volume (-dhnoaudio).
