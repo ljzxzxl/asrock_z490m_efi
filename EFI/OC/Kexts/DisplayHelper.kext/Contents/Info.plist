@@ -5,29 +5,29 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>DisplayBrightness</string>
+	<string>DisplayHelper</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.displaybrightness.experimental</string>
+	<string>org.displayhelper.driver</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>DisplayBrightness</string>
+	<string>DisplayHelper</string>
 	<key>CFBundlePackageType</key>
 	<string>KEXT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.0.45</string>
+	<string>0.4.4</string>
 	<key>CFBundleVersion</key>
-	<string>0.0.45</string>
+	<string>0.4.4</string>
 	<key>IOKitPersonalities</key>
 	<dict>
-		<key>DisplayBrightness</key>
+		<key>DisplayHelper</key>
 		<dict>
 			<key>CFBundleIdentifier</key>
-			<string>org.displaybrightness.experimental</string>
+			<string>org.displayhelper.driver</string>
 			<key>IOClass</key>
-			<string>DisplayBrightness</string>
+			<string>DisplayHelper</string>
 			<key>IOMatchCategory</key>
-			<string>DisplayBrightness</string>
+			<string>DisplayHelper</string>
 			<key>IOProviderClass</key>
 			<string>IOResources</string>
 			<key>IOResourceMatch</key>
@@ -37,7 +37,7 @@
 	<key>OSBundleLibraries</key>
 	<dict>
 		<key>as.vit9696.Lilu</key>
-		<string>1.7.3</string>
+		<string>1.7.0</string>
 		<key>com.apple.kpi.bsd</key>
 		<string>8.0.0</string>
 		<key>com.apple.kpi.iokit</key>

@@ -179,19 +179,19 @@
 			</dict>
 			<dict>
 				<key>Arch</key>
-				<string>Any</string>
+				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>DisplayBrightness.kext</string>
+				<string>DisplayHelper.kext</string>
 				<key>Comment</key>
-				<string>DisplayBrightness 0.0.45: native DDC/CI brightness for external display</string>
+				<string>DisplayHelper 0.4.4: pure-kernel DDC/CI brightness+volume (no user app)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
-				<string>Contents/MacOS/DisplayBrightness</string>
+				<string>Contents/MacOS/DisplayHelper</string>
 				<key>MaxKernel</key>
 				<string></string>
 				<key>MinKernel</key>
-				<string></string>
+				<string>21.0.0</string>
 				<key>PlistPath</key>
 				<string>Contents/Info.plist</string>
 			</dict>
@@ -1021,7 +1021,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 agdpmod=pikera brcmfx-driver=2 brcmfx-country=#a -sbcmawdlcc -sbcmdma</string>
+				<string>-v debug=0x100 keepsyms=1 agdpmod=pikera brcmfx-driver=2 brcmfx-country=#a -sbcmawdlcc -sbcmdma -dhnoaudio</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==

@@ -1,0 +1,41 @@
+DisplayHelper 0.4.4 RELEASE
+===========================
+
+Source:   https://github.com/iceunlim/DisplayHelper
+Release:  https://github.com/iceunlim/DisplayHelper/releases/tag/v0.4.4
+License:  MIT (see LICENSE in the release archive)
+Arch:     x86_64
+Requires: Lilu >= 1.7.0 (this EFI ships Lilu 1.7.3)
+
+RELEASE zip SHA-256 (matches upstream published digest):
+  edc5f5ba1df88572f89ad1213e1b4aafa1faaf990fea5c8f79637f43b0a1530b
+
+Why this kext
+-------------
+This EFI previously used Xiaoheixu/DisplayBrightness 0.0.45 for the external
+display brightness slider. On this machine (iMac20,2 / RX 580 / DP 4K) that
+kext published brightness into IODisplayParameters (DDC/CI read succeeded),
+but macOS never adopted the control: DisplayServicesCanChangeBrightness()
+stayed false and Control Center showed no brightness slider. Upgrading to
+macOS Tahoe 26.7.3 and trying -dbcompat / -dbnoedm did not fix it.
+
+DisplayHelper is an alternative pure-kernel Lilu plugin that injects the
+brightness parameters BEFORE AppleDisplay::registerService(), so corebrightnessd
+sees the control at device-registration time. It reports verified support for
+macOS Tahoe 26.7.3 on AMD Radeon (RX 6900 XT) over DisplayPort with no
+user-space app and SIP enabled.
+
+Configuration in this EFI
+-------------------------
+- Kernel/Add entry: DisplayHelper.kext, immediately after Lilu.kext.
+- DisplayBrightness.kext removed (do not run both; both hook IODisplay).
+- boot-args: -dhnoaudio  -> disable DisplayHelper's audio injection so the
+  existing DisplayAudio.kext (0.0.10, already verified working) keeps handling
+  DP volume/mute. Only brightness is provided by DisplayHelper.
+- No other boot-args needed for daily use. Troubleshooting switches:
+  -dhoff / -dhnobrightness / -dhnoaudio / -dhtrace / -dhbeta.
+
+Verification after boot (to be updated once confirmed on this machine):
+  kmutil showloaded | grep displayhelper
+  ioreg -lw0 -r -c AppleDisplay | grep DisplayHelperBrightnessRange
+  Control Center / System Settings should show a working brightness slider.
