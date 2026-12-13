@@ -41,7 +41,7 @@ This repository contains the OpenCore EFI configuration for the **ASRock Z490M-I
 - [x] **USB Ports**: Custom mapped using native `USBPorts.kext` under the 15-port limit.
 - [x] **Sleep / Wake**: Native power management.
 - [x] **Wi-Fi & Bluetooth**: Native AirDrop / Handoff / Sidecar via DW1560 on **SimpleBCM 1.2.1** (no root patch, no `IOSkywalkFamily` downgrade). Intel cards remain available as a disabled fallback.
-- [x] **External Display Brightness & Volume**: Native brightness slider (DDC/CI) and DP/HDMI audio volume via `DisplayBrightness` 0.0.45 + `DisplayAudio` 0.0.10 on **Lilu 1.7.3**. See [section 6a](#6a-外接屏亮度与音量调节displaybrightness--displayaudio).
+- [x] **External Display Brightness & Volume**: Native brightness slider (DDC/CI) and DP/HDMI audio volume via `DisplayHelper` 0.4.4 + `DisplayAudio` 0.0.10 on **Lilu 1.7.3**, verified working on macOS Tahoe 26.7.3. See [section 6a](#6a-外接屏亮度与音量调节displayhelper--displayaudio).
 
 ---
 
@@ -258,41 +258,54 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 
 ---
 
-### 6a. 外接屏亮度与音量调节（DisplayBrightness + DisplayAudio）
+### 6a. 外接屏亮度与音量调节（DisplayHelper + DisplayAudio）
 
 本机是 iMac20,2 + RX 580，接一台 4K 外接显示器（DP/Thunderbolt），**没有内置背光屏**，
-所以 macOS 控制中心原本既没有亮度滑块、DP 数字输出的音量滑块也是灰的。参考
-[`fujitsu-j5012-efi`](https://github.com/ljzxzxl/fujitsu-j5012-efi) 方案，本 EFI 加入两个
-Lilu 插件，让两者都能在控制中心 / 系统设置 / 键盘快捷键里原生调节（2026-12-13 加入）：
+所以 macOS 控制中心原本既没有亮度滑块、DP 数字输出的音量滑块也是灰的。本 EFI 加入两个
+Lilu 插件，让两者都能在控制中心 / 系统设置 / 键盘快捷键里原生调节。最终方案于
+2026-12-13 在 **macOS Tahoe 26.7.3 (25G342) + OpenCore 1.0.8** 上实测通过：
 
 | kext | 版本 | 作用 | 来源 |
 | --- | --- | --- | --- |
-| `DisplayBrightness.kext` | 0.0.45 RELEASE | 通过 DDC/CI (VCP `0x10`) 发布原生亮度滑块，真实写入显示器硬件并回读校验 | [Xiaoheixu/DisplayBrightness](https://github.com/Xiaoheixu/DisplayBrightness) |
+| `DisplayHelper.kext` | 0.4.4 RELEASE | 在 `AppleDisplay::registerService()` **之前**注入 `IODisplayParameters.brightness` + EDM 模型，让系统在注册阶段就承认亮度控件，再经 DDC/CI 写入显示器 | [iceunlim/DisplayHelper](https://github.com/iceunlim/DisplayHelper) |
 | `DisplayAudio.kext` | 0.0.10 RELEASE | 为 HDMI/DP 音频输出注册音量/静音控件（衰减 Mac 发出的音频流，不改显示器硬件音量） | [Xiaoheixu/DisplayAudio](https://github.com/Xiaoheixu/DisplayAudio) |
 
-- 两者都是 Lilu 插件，硬性要求 **Lilu ≥ 1.7.3**；本机 Lilu 已随之从 1.7.2 升到
-  **1.7.3**（官方 master 编译版，Changelog 已列 1.7.3、Release 资产尚未发布；
-  与参考项目同源，hash `e3f00df5…`）。其余插件要求的最高版本即 1.7.3，兼容性已逐个核对。
-- config 中两条 `Kernel → Add` 紧跟 `Lilu.kext` 之后（顺序 Lilu → DisplayBrightness →
-  DisplayAudio → 其它插件）；`boot-args` 追加 `-dbcompat -dacompat` —— Sequoia 15.8.x
-  (Darwin 24.6) 必须带这两个参数才会启用对应的驱动配置（Tahoe 26 自动启用、无需）。
-- 两个 RELEASE zip 的 sha256 均与官方 `SHA256SUMS.txt` 一致，kext 二进制与参考项目
-  逐字节相同（已核验同源）。许可见各 kext 包内 `LICENSE-Lilu.txt`。
+- 两者都是 Lilu 插件，要求 **Lilu ≥ 1.7.0 / 1.7.3**；本机 Lilu 为 **1.7.3**。本机从 1.7.2
+  升级而来，其余插件要求的最高版本即 1.7.3，兼容性已逐个核对。
+- config 中两条 `Kernel → Add` 紧跟 `Lilu.kext` 之后（顺序 Lilu → DisplayHelper →
+  DisplayAudio → 其它插件）。`boot-args` 追加 **`-dhnoaudio`** —— 关闭 DisplayHelper 的
+  音量注入，避免与已验证正常的 DisplayAudio 重复挂钩，音量仍由 DisplayAudio 负责。
+- `boot-args` 里的 `-sbcmawdlcc -sbcmdma` 是 SimpleBCM 的 Tahoe/Darwin 25 通用开关
+  （AWDL 信道共存 / DMA 优化）；早期曾用的 `-dbcompat -dacompat -dbnoedm` 已全部移除。
+- 两个 RELEASE zip 的 sha256 均与上游公布值一致；DisplayHelper 的来源、摘要与取舍记录
+  见 `EFI/OC/Kexts/DisplayHelper.kext/NOTICE.txt`。许可见各 kext 包内 LICENSE。
+
+**为什么最终选 DisplayHelper（踩坑记录）**：
+最初用 `DisplayBrightness` 0.0.45，DDC/CI 读取正常（能读到亮度 20/100），但系统始终
+不承认这个控件：`DisplayServicesCanChangeBrightness()` 一直是 false、控制中心滑块灰色/不显示。
+在 Sequoia 15.8.3 上试 `-dbcompat`、`-dbnoedm` 无效；升级到 Tahoe 26.7.3、OpenCore 1.0.8
+后 profile 虽自动匹配 `25G332`、DDC 探测也 publish 成功，滑块依旧无效。根因是驱动在设备
+注册**之后**才发布亮度能力，晚于 `corebrightnessd` 的快照。DisplayHelper 改为注册前注入，
+正好绕开这个时序问题——**这是本机实测确认的判据，与任何其它机器的实测结果无关**。
+两个 kext 都 hook IODisplay，**不可共存**，故 DisplayBrightness 已移除。
 
 **前置条件 / 验证**：
 - 亮度依赖显示器支持 **DDC/CI**，若显示器 OSD 里有 DDC/CI 开关须先打开；扩展坞/KVM
-  可能影响 I²C 路径。本机 4K 屏走 DP 直连，驱动探测到有效 VCP 回复后才会发布滑块。
-  诊断参数：`-dbgetonly`（只读探测）、`-dboff`（本次禁用）。
+  可能影响 I²C 路径。本机 4K 屏走 DP 直连。
 - 声音需先在「系统设置 → 声音 → 输出」里选中 DP/显示器输出，滑块才生效；板载
-  `Built-in Output`（AppleALC + AppleHDA 600.2）不受影响、照常可调。诊断参数：
-  `-dacheck`（只校验不挂钩）、`-daoff`（本次禁用）。
-- 重启后验证：`kmutil showloaded | grep -iE "displaybrightness|displayaudio|lilu"`；
-  控制中心应出现亮度滑块，选中 DP 输出后音量可调。
+  `Built-in Output`（AppleALC + AppleHDA 600.2）不受影响、照常可调。
+- 已验证通过的检查：`kmutil showloaded | grep -iE "displayhelper|displayaudio|lilu"` 三个都在；
+  `ioreg -lw0 -r -c AppleDisplay | grep DisplayHelperBrightnessRange` 返回
+  `{"min"=0,"max"=100,"value"=55,"DisplayHelperBrightness"=Yes}`；系统 API
+  `DisplayServicesCanChangeBrightness()` = **true**；控制中心亮度滑块可拖动、屏幕真实变亮变暗，
+  DP 输出音量可调。
+- DisplayHelper 排障开关：`-dhoff` / `-dhnobrightness` / `-dhnoaudio` / `-dhtrace` / `-dhbeta`。
 - **回退**：`Tools/Rollback-SimpleBCM-EFI.sh /Volumes/EFI/EFI-Backup-20261122-220244`
-  （该备份为加入这两个 kext 之前的完整可启动 EFI；回退后 Lilu 也回到 1.7.2）。
+  （该备份为加入显示/音量 kext 之前的完整可启动 EFI；回退后 Lilu 也回到 1.7.2）。
+  git 历史中 DisplayHelper 之前的稳定配置见提交 `c9aec69`。
 
-> 这两个插件是实验性项目、版本迭代快；macOS 大版本更新后需重新确认驱动配置是否仍匹配
-> （作者按 `AppleGFXHDA` / `IOGraphics` 二进制校验，不匹配时对应滑块不会出现，但不会影响系统启动）。
+> DisplayHelper 是较新的社区项目（v0.4.4，2026-11 发布），上游实测平台为 RX 6900 XT + DP；
+> 本机 RX 580 + DELL 4K 已实测可用。macOS 大版本更新后仍需重新确认滑块是否正常。
 
 ---
 
