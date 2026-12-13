@@ -29,7 +29,7 @@
 				<key>MinKernel</key>
 				<string>23.0.0</string>
 				<key>MaxKernel</key>
-				<string>25.99.99</string>
+				<string></string>
 			</dict>
 		</array>
 		<key>Block</key>

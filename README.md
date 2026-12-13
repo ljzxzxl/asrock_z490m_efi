@@ -40,7 +40,7 @@ This repository contains the OpenCore EFI configuration for the **ASRock Z490M-I
 - [x] **Audio**: Realtek ALCS1200A with `layout-id=49`. Rear line-out, rear microphone (pink jack) and line-in verified. (`layout-id=69` routes the rear mic and the front-panel jack through the same ADC, so macOS only offers "Line In" and the microphone is unusable.)
 - [x] **USB Ports**: Custom mapped using native `USBPorts.kext` under the 15-port limit.
 - [x] **Sleep / Wake**: Native power management.
-- [x] **Wi-Fi & Bluetooth**: Native AirDrop / Handoff / Sidecar via DW1560 on **SimpleBCM 1.2.0** (no root patch, no `IOSkywalkFamily` downgrade). Intel cards remain available as a disabled fallback.
+- [x] **Wi-Fi & Bluetooth**: Native AirDrop / Handoff / Sidecar via DW1560 on **SimpleBCM 1.2.1** (no root patch, no `IOSkywalkFamily` downgrade). Intel cards remain available as a disabled fallback.
 
 ---
 
@@ -97,7 +97,7 @@ We adopted the highly optimized ASRock Z490M-ITX IGPU configuration from the com
 2. **启用 Intel 驱动**：在 Kernel -> Add 中，将 `AirportItlwm.kext`、`IntelBluetoothFirmware.kext` 和 `IntelBTPatcher.kext` 的 `Enabled` 设为 `True`。
 3. **移除引导参数**：在 NVRAM 的 `boot-args` 中，删除 `brcmfx-driver=2` 和 `brcmfx-country=#a`。
 
-#### macOS 14/15/26 上的无线方案：SimpleBCM 1.2.0（本分支）
+#### macOS 14/15/26/27 上的无线方案：SimpleBCM 1.2.1（本分支）
 
 macOS 14 起 Apple 移除了旧博通驱动，本仓库 `imac` 分支原先采用 OCLP-Mod 方案：
 EFI 注入 `IOSkywalkFamily.kext` (1.0) + `IO80211FamilyLegacy.kext` + `AirPortBrcmNIC.kext`、
@@ -106,16 +106,17 @@ EFI 注入 `IOSkywalkFamily.kext` (1.0) + `IO80211FamilyLegacy.kext` + `AirPortB
 该方案每次系统更新都会被冲掉，无线失效并复现约 4 分半的 PXSX 黑屏停摆，
 且系统卷封印被破坏（`Snapshot Sealed: Broken`），只能下载完整安装器做更新。
 
-本分支改用 [SimpleBCM](https://github.com/laobamac/SimpleBCM) **v1.2.0 正式版**（RELEASE 包，
-非 1.2.1-alpha）：单个 Lilu 插件内嵌 Legacy / AirPort 载荷，直接适配各系统**原生**
+本分支改用 [SimpleBCM](https://github.com/laobamac/SimpleBCM) **v1.2.1 正式版**（RELEASE 包，
+非 alpha）：单个 Lilu 插件内嵌 Legacy / AirPort 载荷，直接适配各系统**原生**
 `IOSkywalkFamily`，不改系统卷、不需要 root patch。同款 DW1560 (`14e4:43b1`) 已在
-Sequoia / Tahoe 上有实机成功案例。
+Sequoia / Tahoe 上有实机成功案例。v1.2.1 相比 1.2.0 修复了「互联网共享 / WiFi 热点」
+导致的黑屏重启、热点关闭后 AWDL 恢复，并新增 macOS 27 (GoldenGate) 支持。
 
 **config.plist 净变化**
 
 | 项 | 状态 |
 | --- | --- |
-| `SimpleBCM.kext` | 新增并启用，`MinKernel=23.0.0` / `MaxKernel=25.99.99` |
+| `SimpleBCM.kext` | 新增并启用，`MinKernel=23.0.0` / `MaxKernel` 留空（官方 1.2.1 片段，覆盖 macOS 27） |
 | `AirportBrcmFixup.kext` + `AirPortBrcmNIC_Injector.kext` | 保留（43b1 需要注入 personality） |
 | 加载顺序 | `Lilu → AirportBrcmFixup → SimpleBCM → AirPortBrcmNIC_Injector`（官方 `Extra/config.AirportBrcmFixup.fragment.plist` 指定） |
 | `IOSkywalkFamily.kext` / `IO80211FamilyLegacy.kext` / 其 `AirPortBrcmNIC.kext` 插件 | `Enabled=false`；文件保留作回退，**必须禁用，否则 Panic** |
@@ -177,10 +178,22 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 
 **已知限制**
 
-- v1.2.0 存在「互联网共享 / 把有线共享成 WiFi 热点」导致黑屏重启的 bug，作者确认将在
-  v1.2.1 正式版修复（[远景反馈帖](https://bbs.pcbeta.com/viewthread-2084816-1-1.html)）。
-  本机不使用该功能，可忽略；若以后需要热点，等 1.2.1 正式版发布后再升级。
-- 不要使用 `v1.2.1-alpha`；作者已宣布 1.2.1 正式版会改回双 kext 架构。
+- **AirDrop 只有「iPhone/其他设备 → 本机」方向可靠；本机 → iPhone 会卡在「等待中」然后超时**。
+  这是 DW1560 蓝牙侧（BCM20702A0）的已知限制，**与 SimpleBCM / WiFi 驱动无关**：
+  官方在 [issue #12](https://github.com/laobamac/SimpleBCM/issues/12)（同为 DW1560 + Sequoia，
+  症状一字不差）、[#18](https://github.com/laobamac/SimpleBCM/issues/18)、
+  [#20](https://github.com/laobamac/SimpleBCM/issues/20) 中明确回复「问题在蓝牙侧，
+  不是 SimpleBCM」。原因是作为 AirDrop 发起方时，Mac 需通过 BLE 广播 + AWDL 发起连接，
+  BCM20702A0 的单 BLE 广播实例承载不下 AirDrop beacon，导致 `sharingd` Bonjour 超时、
+  `SFAirDropSend Failure Code=7`。可尝试的方向（均需重启验证、不保证成功）：
+  1. 在 `USBPorts.kext` 中把蓝牙 USB 端口类型在 `Built-In(255) / USB2 / USB3` 间切换
+     （官方对 DW1560 的首要建议）；
+  2. 向 `com.apple.MobileBluetooth.debug` 写入 `LE/SupportsMultipleAdvertising = false`
+     （issue #20 Reported 可让广播发出，但数据仍可能丢）；
+  3. 追求双向稳定只能用 Apple 原装卡（BCM94360CD + 转接卡 / Fenvi T919）。
+  升级到 1.2.1 **不能**解决这个问题。
+- v1.2.0 的「互联网共享 / WiFi 热点」黑屏重启 bug 已在 v1.2.1 正式版修复。
+- 不要使用 alpha 版；日常一律选 RELEASE 包。
 - 可选启动参数：`sbcmdelay=<毫秒>` 延迟加载内嵌驱动、`-simplebcmoff` 整体禁用；
   `-sbcmawdlcc` / `-sbcmdma` 仅对 Tahoe 生效且默认关闭。
 
@@ -202,9 +215,24 @@ diskutil apfs list | grep "Snapshot Sealed"   # Broken（当前方案预期）
 > AirDrop / Handoff / 随航，这些仍需人工实测；如确有功能异常，再考虑走上面的
 > 可选进阶恢复封印后重测。
 
-**当前状态**：仓库 `EFI/OC/config.plist` 已对齐为上面这份已验证配置
-（`csr=0xA03`、`AMFIPass` 启用），与 ESP 逐字节一致（md5 `40fc9bdf…`）。
-没有「临时版 / 正式版」两套，也没有待执行的收尾步骤。
+#### 升级到 1.2.1 + AirDrop 单向诊断（2026-12-13）
+
+- 本机实际加载版本原为 `cn.laobamac.SimpleBCM (1.2.0)`，GitHub 最新**正式版**是
+  `v1.2.1`（2026-11-22 发布，RELEASE 包 sha256 `3fbe9243…`，非 prerelease）。
+  已将 `EFI/OC/Kexts/SimpleBCM.kext` 换成 1.2.1（二进制 sha256 `3e3a46ec…`，
+  与包内 `manifest.json` 一致），config 条目标注 `1.2.1`、`MaxKernel` 按官方片段留空，
+  同步到 ESP（config 与仓库逐字节一致，md5 `8835f68f…`）。**需重启后运行时才变为 1.2.1**。
+- 系统已由 15.8.2 升到 **15.8.3 (24H241)**，用户态 `IO80211/WiFiPeerToPeer.framework`
+  补丁已被系统更新冲掉，系统卷现为 `Snapshot Sealed: Yes`；`csr=0xA03`、AMFIPass
+  启用保持不变，方案无需改动。
+- AirDrop 症状：iPhone → 本机正常，本机 → iPhone 搜得到、点击后「等待中」超时。
+  经查 [issue #12](https://github.com/laobamac/SimpleBCM/issues/12) 等为同款 DW1560
+  + Sequoia 的已知问题，**根因在蓝牙侧（BCM20702A0 BLE 广播实例不足），非 WiFi/驱动 bug，
+  升级 1.2.1 不会修复**。可尝试项见「已知限制」；若务求双向稳定，需换 Apple 原装网卡。
+
+**当前状态**：仓库 `EFI/OC/config.plist` 与 ESP 逐字节一致（md5 `8835f68f…`，
+`csr=0xA03`、`AMFIPass` 启用、SimpleBCM 1.2.1）。没有「临时版 / 正式版」两套，
+也没有待执行的收尾步骤（重启后运行时版本更新为 1.2.1）。
 
 **回退**：`Tools/Rollback-SimpleBCM-EFI.sh /Volumes/EFI/EFI-Backup-20261122-220244`
 （旧 OCLP-Mod 配置）。若进不了 macOS，在恢复模式挂载 ESP，把备份里的
