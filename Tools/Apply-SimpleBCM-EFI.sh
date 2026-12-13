@@ -1,5 +1,7 @@
 #!/bin/bash
 # 把仓库里的 EFI 同步到本机 ESP（部署工具）。
+# 当前方案：SimpleBCM 1.2.1（WiFi）+ DisplayBrightness 0.0.45 / DisplayAudio 0.0.10
+#           （外接屏亮度 / DP 音频音量），Lilu 1.7.3。
 #
 # ⚠️ 日常不需要运行：ESP 当前使用的就是本仓库的 config.plist，两边已一致。
 # 只有以下情况才需要跑：
@@ -113,6 +115,8 @@ rsync -a "$REPO/EFI/OC/" "$ESP/OC/"
 
 cmp -s "$CONFIG" "$ESP/OC/config.plist" || fail "同步后 config.plist 校验不一致，请用备份回滚: $BACKUP"
 [ -f "$ESP/OC/Kexts/SimpleBCM.kext/Contents/MacOS/SimpleBCM" ] || fail "SimpleBCM.kext 未同步成功"
+[ -f "$ESP/OC/Kexts/DisplayBrightness.kext/Contents/MacOS/DisplayBrightness" ] || fail "DisplayBrightness.kext 未同步成功"
+[ -f "$ESP/OC/Kexts/DisplayAudio.kext/Contents/MacOS/DisplayAudio" ] || fail "DisplayAudio.kext 未同步成功"
 
 printf '\n== 部署完成 ==\n'
 printf '备份目录: %s\n' "$BACKUP"
@@ -127,4 +131,6 @@ fi
 printf '  3. 验证: kmutil showloaded | grep -iE "simplebcm|skywalk|80211|brcm"\n'
 printf '  4. 验证: system_profiler SPAirPortDataType / SPBluetoothDataType\n'
 printf '  5. 实测 AirDrop/Handoff 双向、睡眠唤醒重连、RTL8125 与 I219V\n'
+printf '  6. 亮度: 显示器 OSD 开启 DDC/CI 后，控制中心/系统设置应有亮度滑块（需 -dbcompat）\n'
+printf '  7. 声音: 系统设置→声音→选中 DP 显示器，音量滑块/音量键应可调（需 -dacompat）\n'
 printf '如需回退: Tools/Rollback-SimpleBCM-EFI.sh %s\n' "$BACKUP"
