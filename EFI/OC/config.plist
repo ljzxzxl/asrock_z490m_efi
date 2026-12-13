@@ -435,7 +435,7 @@
 				<key>BundlePath</key>
 				<string>XHCI-unsupported.kext</string>
 				<key>Comment</key>
-				<string>Not needed on Z490 (native XHCI) - disabled 2026-09-28</string>
+				<string>Not needed on Z490 (native XHCI) - disabled 2026-09-27</string>
 				<key>Enabled</key>
 				<false/>
 				<key>ExecutablePath</key>
@@ -489,7 +489,7 @@
 				<key>BundlePath</key>
 				<string>USBWakeFixup.kext</string>
 				<key>Comment</key>
-				<string>Legacy 2018 kext - disabled 2026-09-28</string>
+				<string>Legacy 2018 kext - disabled 2026-09-27</string>
 				<key>Enabled</key>
 				<false/>
 				<key>ExecutablePath</key>
@@ -543,7 +543,7 @@
 				<key>BundlePath</key>
 				<string>AirportBrcmFixup.kext</string>
 				<key>Comment</key>
-				<string>Broadcom Wi-Fi Fixup</string>
+				<string>Required so BCM4352 (14e4:43b1) matches AirPort_BrcmNIC</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -557,11 +557,29 @@
 			</dict>
 			<dict>
 				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>SimpleBCM.kext</string>
+				<key>Comment</key>
+				<string>SimpleBCM 1.2.1 - native Skywalk, no root patch</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/SimpleBCM</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string>23.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
 				<string>Any</string>
 				<key>BundlePath</key>
 				<string>AirportBrcmFixup.kext/Contents/PlugIns/AirPortBrcmNIC_Injector.kext</string>
 				<key>Comment</key>
-				<string>Broadcom Wi-Fi NIC Injector</string>
+				<string>Injects 14e4:43b1 personality - now backed by SimpleBCM</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -593,11 +611,47 @@
 			</dict>
 			<dict>
 				<key>Arch</key>
+				<string>Any</string>
+				<key>BundlePath</key>
+				<string>RadeonSensor.kext</string>
+				<key>Comment</key>
+				<string>AMD GPU Temperature Sensor</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/RadeonSensor</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>Any</string>
+				<key>BundlePath</key>
+				<string>SMCRadeonGPU.kext</string>
+				<key>Comment</key>
+				<string>Export GPU Temp to VirtualSMC</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/SMCRadeonGPU</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string></string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
 				<string>AMFIPass.kext</string>
 				<key>Comment</key>
-				<string>Only needed where OCLP root patches exist (Sequoia+)</string>
+				<string>Enabled: system volume still carries OCLP-Mod userland patches; AMFI bypass needed until root patches are reverted</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -615,9 +669,9 @@
 				<key>BundlePath</key>
 				<string>IOSkywalkFamily.kext</string>
 				<key>Comment</key>
-				<string>OCLP wireless: legacy Skywalk family</string>
+				<string>Disabled: OCLP-Mod legacy Skywalk, kept for rollback</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/IOSkywalkFamily</string>
 				<key>MaxKernel</key>
@@ -633,9 +687,9 @@
 				<key>BundlePath</key>
 				<string>IO80211FamilyLegacy.kext</string>
 				<key>Comment</key>
-				<string>OCLP wireless: legacy IO80211 family</string>
+				<string>Disabled: OCLP-Mod legacy IO80211, kept for rollback</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/IO80211FamilyLegacy</string>
 				<key>MaxKernel</key>
@@ -651,9 +705,9 @@
 				<key>BundlePath</key>
 				<string>IO80211FamilyLegacy.kext/Contents/PlugIns/AirPortBrcmNIC.kext</string>
 				<key>Comment</key>
-				<string>OCLP wireless: provides com.apple.driver.AirPort.BrcmNIC for BCM4352</string>
+				<string>Disabled: OCLP-Mod AirPortBrcmNIC, kept for rollback</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/AirPortBrcmNIC</string>
 				<key>MaxKernel</key>
@@ -670,9 +724,9 @@
 				<key>Arch</key>
 				<string>Any</string>
 				<key>Comment</key>
-				<string>Exclude OS Skywalk so IO80211FamilyLegacy can load</string>
+				<string>Disabled: native IOSkywalkFamily must load for SimpleBCM</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>Identifier</key>
 				<string>com.apple.iokit.IOSkywalkFamily</string>
 				<key>MaxKernel</key>
@@ -931,7 +985,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v debug=0x100 keepsyms=1 igfxonln=1 brcmfx-driver=2 brcmfx-country=#a</string>
+				<string>-v debug=0x100 keepsyms=1 agdpmod=pikera brcmfx-driver=2 brcmfx-country=#a</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==
@@ -1013,10 +1067,10 @@
 			<key>ARTFrequency</key>
 			<integer>0</integer>
 			<key>BoardProduct</key>
-			<string>Mac-7BA5B2DFE22DDD8C</string>
+			<string>Mac-AF89B6D9451A490B</string>
 			<key>BoardRevision</key>
 			<data>
-			AQ==
+			Aw==
 			</data>
 			<key>DevicePathsSupported</key>
 			<integer>0</integer>
@@ -1031,7 +1085,7 @@
 			</data>
 			<key>SmcPlatform</key>
 			<data>
-			ajE3NAAAAAA=
+			ajE4NWYAAAA=
 			</data>
 			<key>SmcRevision</key>
 			<data>
@@ -1039,18 +1093,18 @@
 			<key>StartupPowerEvents</key>
 			<integer>0</integer>
 			<key>SystemProductName</key>
-			<string>Macmini8,1</string>
+			<string>iMac20,2</string>
 			<key>SystemSerialNumber</key>
-			<string>C07XPTYBJYVX</string>
+			<string>C02D4088046M</string>
 			<key>SystemUUID</key>
-			<string>174E805E-4CC4-4F0B-AF9C-F7F5C2C9573A</string>
+			<string>1281D234-C693-4F9D-8A43-F9AB546AD954</string>
 		</dict>
 		<key>Generic</key>
 		<dict>
 			<key>AdviseFeatures</key>
 			<false/>
 			<key>MLB</key>
-			<string>C07846300J9KXPG8C</string>
+			<string>C020306094N00008C</string>
 			<key>MaxBIOSVersion</key>
 			<false/>
 			<key>ProcessorType</key>
@@ -1064,11 +1118,11 @@
 			<key>SystemMemoryStatus</key>
 			<string>Auto</string>
 			<key>SystemProductName</key>
-			<string>Macmini8,1</string>
+			<string>iMac20,2</string>
 			<key>SystemSerialNumber</key>
-			<string>C07XPTYBJYVX</string>
+			<string>C02D4088046M</string>
 			<key>SystemUUID</key>
-			<string>174E805E-4CC4-4F0B-AF9C-F7F5C2C9573A</string>
+			<string>1281D234-C693-4F9D-8A43-F9AB546AD954</string>
 		</dict>
 		<key>SMBIOS</key>
 		<dict>
@@ -1085,30 +1139,30 @@
 			<key>BoardManufacturer</key>
 			<string></string>
 			<key>BoardProduct</key>
-			<string>Mac-7BA5B2DFE22DDD8C</string>
+			<string>Mac-AF89B6D9451A490B</string>
 			<key>BoardSerialNumber</key>
-			<string>C07846300J9KXPG8C</string>
+			<string>C020306094N00008C</string>
 			<key>BoardType</key>
 			<integer>10</integer>
 			<key>BoardVersion</key>
-			<string>Macmini8,1</string>
+			<string>iMac20,2</string>
 			<key>ChassisAssetTag</key>
 			<string>Asset Tag#</string>
 			<key>ChassisManufacturer</key>
 			<string></string>
 			<key>ChassisSerialNumber</key>
-			<string>C07XPTYBJYVX</string>
+			<string>C02D4088046M</string>
 			<key>ChassisType</key>
-			<integer>16</integer>
+			<integer>13</integer>
 			<key>ChassisVersion</key>
-			<string>Mac-7BA5B2DFE22DDD8C</string>
+			<string>Mac-AF89B6D9451A490B</string>
 			<key>FirmwareFeatures</key>
 			<data>
-			ZvSP/QgAAAA=
+			ZvCz/wgAAAA=
 			</data>
 			<key>FirmwareFeaturesMask</key>
 			<data>
-			f//f/wgAAAA=
+			/////wgAAAA=
 			</data>
 			<key>PlatformFeature</key>
 			<integer>32</integer>
@@ -1118,17 +1172,17 @@
 			<data>
 			</data>
 			<key>SystemFamily</key>
-			<string>Mac mini</string>
+			<string>iMac</string>
 			<key>SystemManufacturer</key>
 			<string></string>
 			<key>SystemProductName</key>
-			<string>Macmini8,1</string>
+			<string>iMac20,2</string>
 			<key>SystemSKUNumber</key>
 			<string>System SKU#</string>
 			<key>SystemSerialNumber</key>
-			<string>C07XPTYBJYVX</string>
+			<string>C02D4088046M</string>
 			<key>SystemUUID</key>
-			<string>174E805E-4CC4-4F0B-AF9C-F7F5C2C9573A</string>
+			<string>1281D234-C693-4F9D-8A43-F9AB546AD954</string>
 			<key>SystemVersion</key>
 			<string>1.0</string>
 		</dict>

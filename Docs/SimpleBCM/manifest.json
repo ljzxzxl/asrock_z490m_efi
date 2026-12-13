@@ -1,0 +1,29 @@
+{
+  "version": "1.2.1",
+  "configuration": "Release",
+  "files": {
+    "README.en.md": "ebeaf9c74b27d90e50265d59f9ecf70231701fa590b27f1310e445ba3108e937",
+    "config.fragment.plist": "1f7e7431f2747a219b38ebefb7a97e2f0687358d4722fd27be9b1b935ed81f44",
+    "README.md": "5d74c48c96c241265a2285f9215e9c78903f43a856ba3112ffa6aa2a0256da3a",
+    "NOTICE.md": "f06602f2bac04b20e277578e0bc613499e72e291a699e11ef3c198e0a8b95534",
+    "Docs/Radio-Policy.md": "f5b80cfcbfc5389d085448dc8bd89885a587b2aab2f15da86985ba28423354ce",
+    "Docs/Build.md": "7f29b6fb021bfa2f02c650bf9064813e748dc14c065d50f32043b9ea9df16fb5",
+    "Docs/Native-Universal.md": "968c50dad78fe040f454685649f9b3ce74c6871cde239b2273264abdfe927dc7",
+    "Extra/TahoeDMA.json": "73c1bb92ea71b5935adea3e44c552c18570deb814cc717c107bfa87ea925653d",
+    "Extra/collect.py": "294f022ea57bbfa41ed740cc44de8a72a144ad64329561fdae88bf596cd66ac7",
+    "Extra/EAP8021X-APPLE_LICENSE": "e5881019d8766c1e88a5fe1dbca4ba40c78011d41fcb18f6e9f50df60182685b",
+    "Extra/config.AirportBrcmFixup.fragment.plist": "f60f8e328b6bcc21724f29d9d8ac5c18dc0c33474ae697bbccd77b2ca147a648",
+    "Extra/RadioPolicy.json": "7599da547d50cd136185ae614f5c26231ad21a7304f23a64d8551500daf09cc3",
+    "Extra/Validation.json": "0a6505adac8c82e7becb41f134160f70448afbf17ab418a90bb5502a581e3c89",
+    "Extra/OCLP-LICENSE.txt": "88a5f6b6b3fa4ee9578cbc352c64b4e1a74b834a3070fcb176da514a0100eab1",
+    "Extra/bcmprobe": "5dc35fd9358bef501d662561b5f413e6a301c52ef82fba3ed22cc010f5bf9361",
+    "EFI/OC/Kexts/SimpleBCM.kext/Contents/Info.plist": "a5dbd50922782293f33fdb1c8fc94fd942d60527ee71a82672569a297d5527b3",
+    "EFI/OC/Kexts/SimpleBCM.kext/Contents/MacOS/SimpleBCM": "3e3a46ec980f4a9f6a8c994baba54f36b30d4067d72b7ec78b87d2ad09f92059",
+    "Extra/SimpleBCM.kext.dSYM/Contents/Info.plist": "ca13bd9292d4310f8c7fb50434a1def82138dc38dafa022abaedd820c855016b",
+    "Extra/SimpleBCM.kext.dSYM/Contents/Resources/DWARF/SimpleBCM": "214cbea93234ccdd43ab4b5b3fe0fa86e0b60639c8979d60373e2c64debdeb3a",
+    "Extra/SimpleBCM.kext.dSYM/Contents/Resources/Relocations/x86_64/SimpleBCM.yml": "5244c69581ad5942498b0877a6aad9e3fc3d086ba82644c8a9adacdc021d0fb3"
+  },
+  "hardwareValidation": "not-run-by-build",
+  "driverLoading": "embedded",
+  "skywalkBackend": "native"
+}
